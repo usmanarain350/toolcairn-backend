@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\PdfMergeController;
 use App\Http\Controllers\Api\V1\PdfProtectController;
 use App\Http\Controllers\Api\V1\PdfSplitController;
 use App\Http\Controllers\Api\V1\PdfToImageController;
+use App\Http\Controllers\Api\V1\WordToPdfController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -65,6 +66,13 @@ Route::prefix('v1')->middleware('throttle:10,60')->group(function () {
     Route::prefix('image/to-pdf')->group(function () {
         Route::post('/', [ImageToPdfController::class, 'convert']);
         Route::get('/download/{convertId}', [ImageToPdfController::class, 'download'])
+            ->withoutMiddleware('throttle:10,60');
+    });
+
+    // Word to PDF
+    Route::prefix('word/to-pdf')->group(function () {
+        Route::post('/', [WordToPdfController::class, 'convert']);
+        Route::get('/download/{convertId}', [WordToPdfController::class, 'download'])
             ->withoutMiddleware('throttle:10,60');
     });
 });
