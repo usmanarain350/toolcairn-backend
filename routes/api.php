@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\ImageController;
 use App\Http\Controllers\Api\V1\PdfController;
 use App\Http\Controllers\Api\V1\PdfMergeController;
+use App\Http\Controllers\Api\V1\PdfSplitController;
 use App\Http\Controllers\Api\V1\PdfToImageController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,14 @@ Route::prefix('v1')->middleware('throttle:10,60')->group(function () {
     Route::prefix('pdf/merge')->group(function () {
         Route::post('/', [PdfMergeController::class, 'merge']);
         Route::get('/download/{mergeId}', [PdfMergeController::class, 'download'])
+            ->withoutMiddleware('throttle:10,60');
+    });
+
+    // PDF Split
+    Route::prefix('pdf/split')->group(function () {
+        Route::post('/upload', [PdfSplitController::class, 'upload']);
+        Route::post('/', [PdfSplitController::class, 'split']);
+        Route::get('/download/{splitId}', [PdfSplitController::class, 'download'])
             ->withoutMiddleware('throttle:10,60');
     });
 
