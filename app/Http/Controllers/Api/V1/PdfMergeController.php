@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Responses\ApiResponse;
 use App\Services\PdfMergeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,6 @@ class PdfMergeController extends Controller
         try {
             $result = $this->mergeService->merge($storedPaths);
 
-            // Store merge info for cleanup
             $mergeId = Str::uuid()->toString();
             cache()->put("merge:{$mergeId}", [
                 'path' => $result['path'],
@@ -43,23 +43,19 @@ class PdfMergeController extends Controller
                 'original_name' => 'merged.pdf',
             ], now()->addHour());
 
-            return response()->json([
+            return ApiResponse::success([
                 'merge_id' => $mergeId,
                 'file_count' => count($storedPaths),
                 'total_input_size' => $totalSize,
                 'merged_size' => $result['size'],
                 'download_url' => url("/api/v1/pdf/merge/download/{$mergeId}"),
-            ]);
+            ], 'PDFs merged successfully.');
         } catch (\Exception $e) {
-            // Cleanup uploaded files on failure
             foreach ($storedPaths as $path) {
                 @unlink($path);
             }
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Merge failed. Please try again.',
-            ], 500);
+            return ApiResponse::error('Merge failed. Please try again.');
         }
     }
 
@@ -68,19 +64,13 @@ class PdfMergeController extends Controller
         $data = cache()->get("merge:{$mergeId}");
 
         if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'File not found or has expired.',
-            ], 404);
+            return ApiResponse::notFound('File not found or has expired.');
         }
 
         $filePath = storage_path('app/private/' . $data['path']);
 
         if (!file_exists($filePath)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'File has expired and been deleted.',
-            ], 404);
+            return ApiResponse::notFound('File has expired and been deleted.');
         }
 
         return response()->download($filePath, 'merged.pdf', [

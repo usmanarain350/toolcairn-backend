@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Responses\ApiResponse;
 use App\Models\ImageJob;
 use App\Services\ImageCompressionService;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ class ImageController extends Controller
     public function upload(Request $request): JsonResponse
     {
         $request->validate([
-            'file' => 'required|file|mimes:jpg,jpeg,png,webp|max:10240', // 10MB
+            'file' => 'required|file|mimes:jpg,jpeg,png,webp|max:10240',
         ]);
 
         $file = $request->file('file');
@@ -39,12 +40,12 @@ class ImageController extends Controller
             'expires_at' => now()->addHour(),
         ]);
 
-        return response()->json([
+        return ApiResponse::success([
             'file_id' => $imageJob->file_id,
             'original_name' => $imageJob->original_name,
             'original_size' => $imageJob->original_size,
             'format' => $imageJob->format,
-        ]);
+        ], 'Image uploaded successfully.');
     }
 
     public function compress(Request $request): JsonResponse
@@ -70,7 +71,6 @@ class ImageController extends Controller
                 $imageJob->format,
             );
 
-            // If compressed is larger, use original
             if ($result['size'] >= $imageJob->original_size) {
                 $result['path'] = $imageJob->upload_path;
                 $result['size'] = $imageJob->original_size;
@@ -84,20 +84,17 @@ class ImageController extends Controller
 
             $reductionPercent = max(0, round((1 - $result['size'] / $imageJob->original_size) * 100, 1));
 
-            return response()->json([
+            return ApiResponse::success([
                 'compressed_file_id' => $imageJob->file_id,
                 'compressed_size' => $result['size'],
                 'original_size' => $imageJob->original_size,
                 'reduction_percent' => $reductionPercent,
                 'download_url' => url("/api/v1/image/download/{$imageJob->file_id}"),
-            ]);
+            ], 'Image compressed successfully.');
         } catch (\Exception $e) {
             $imageJob->update(['status' => 'failed']);
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Compression failed. Please try again.',
-            ], 500);
+            return ApiResponse::error('Compression failed. Please try again.');
         }
     }
 
@@ -108,19 +105,13 @@ class ImageController extends Controller
             ->first();
 
         if (!$imageJob || !$imageJob->compressed_path) {
-            return response()->json([
-                'success' => false,
-                'message' => 'File not found or has expired.',
-            ], 404);
+            return ApiResponse::notFound('File not found or has expired.');
         }
 
         $filePath = storage_path('app/private/' . $imageJob->compressed_path);
 
         if (!file_exists($filePath)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'File has expired and been deleted.',
-            ], 404);
+            return ApiResponse::notFound('File has expired and been deleted.');
         }
 
         $ext = pathinfo($imageJob->original_name, PATHINFO_EXTENSION);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Responses\ApiResponse;
 use App\Services\PdfToImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,20 +47,17 @@ class PdfToImageController extends Controller
                 'original_name' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
             ], now()->addHour());
 
-            return response()->json([
+            return ApiResponse::success([
                 'convert_id' => $convertId,
                 'page_count' => $result['page_count'],
                 'type' => $result['type'],
                 'size' => $result['size'],
                 'download_url' => url("/api/v1/pdf/to-image/download/{$convertId}"),
-            ]);
+            ], 'PDF converted successfully.');
         } catch (\Exception $e) {
             @unlink(storage_path('app/private/' . $path));
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Conversion failed. Please try again.',
-            ], 500);
+            return ApiResponse::error('Conversion failed. Please try again.');
         }
     }
 
@@ -68,19 +66,13 @@ class PdfToImageController extends Controller
         $data = cache()->get("convert:{$convertId}");
 
         if (!$data) {
-            return response()->json([
-                'success' => false,
-                'message' => 'File not found or has expired.',
-            ], 404);
+            return ApiResponse::notFound('File not found or has expired.');
         }
 
         $filePath = storage_path('app/private/' . $data['path']);
 
         if (!file_exists($filePath)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'File has expired and been deleted.',
-            ], 404);
+            return ApiResponse::notFound('File has expired and been deleted.');
         }
 
         $ext = $data['type'] === 'zip' ? 'zip' : pathinfo($filePath, PATHINFO_EXTENSION);

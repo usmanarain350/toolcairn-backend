@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Responses\ApiResponse;
 use App\Models\PdfJob;
 use App\Services\PdfCompressionService;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ class PdfController extends Controller
     public function upload(Request $request): JsonResponse
     {
         $request->validate([
-            'file' => 'required|file|mimes:pdf|max:51200', // 50MB
+            'file' => 'required|file|mimes:pdf|max:51200',
         ]);
 
         $file = $request->file('file');
@@ -35,11 +36,11 @@ class PdfController extends Controller
             'expires_at' => now()->addHour(),
         ]);
 
-        return response()->json([
+        return ApiResponse::success([
             'file_id' => $pdfJob->file_id,
             'original_name' => $pdfJob->original_name,
             'original_size' => $pdfJob->original_size,
-        ]);
+        ], 'File uploaded successfully.');
     }
 
     public function compress(Request $request): JsonResponse
@@ -64,7 +65,6 @@ class PdfController extends Controller
                 $request->compression_level,
             );
 
-            // If compressed file is larger, use the original instead
             if ($result['size'] >= $pdfJob->original_size) {
                 $result['path'] = $pdfJob->upload_path;
                 $result['size'] = $pdfJob->original_size;
@@ -78,20 +78,17 @@ class PdfController extends Controller
 
             $reductionPercent = max(0, round((1 - $result['size'] / $pdfJob->original_size) * 100, 1));
 
-            return response()->json([
+            return ApiResponse::success([
                 'compressed_file_id' => $pdfJob->file_id,
                 'compressed_size' => $result['size'],
                 'original_size' => $pdfJob->original_size,
                 'reduction_percent' => $reductionPercent,
                 'download_url' => url("/api/v1/pdf/download/{$pdfJob->file_id}"),
-            ]);
+            ], 'PDF compressed successfully.');
         } catch (\Exception $e) {
             $pdfJob->update(['status' => 'failed']);
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Compression failed. Please try again.',
-            ], 500);
+            return ApiResponse::error('Compression failed. Please try again.');
         }
     }
 
@@ -102,19 +99,13 @@ class PdfController extends Controller
             ->first();
 
         if (!$pdfJob || !$pdfJob->compressed_path) {
-            return response()->json([
-                'success' => false,
-                'message' => 'File not found or has expired.',
-            ], 404);
+            return ApiResponse::notFound('File not found or has expired.');
         }
 
         $filePath = storage_path('app/private/' . $pdfJob->compressed_path);
 
         if (!file_exists($filePath)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'File has expired and been deleted.',
-            ], 404);
+            return ApiResponse::notFound('File has expired and been deleted.');
         }
 
         $downloadName = pathinfo($pdfJob->original_name, PATHINFO_FILENAME) . '-compressed.pdf';
