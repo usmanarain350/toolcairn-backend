@@ -10,10 +10,11 @@ Route::get('/user', function (Request $request) {
 
 // V1 API Routes
 Route::prefix('v1')->group(function () {
-    // PDF Tools
-    Route::prefix('pdf')->group(function () {
+    // PDF Tools — 10 compressions per IP per hour
+    Route::prefix('pdf')->middleware('throttle:10,60')->group(function () {
         Route::post('/upload', [PdfController::class, 'upload']);
         Route::post('/compress', [PdfController::class, 'compress']);
-        Route::get('/download/{fileId}', [PdfController::class, 'download']);
+        Route::get('/download/{fileId}', [PdfController::class, 'download'])
+            ->withoutMiddleware('throttle:10,60');
     });
 });

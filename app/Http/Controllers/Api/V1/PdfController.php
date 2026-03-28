@@ -64,13 +64,19 @@ class PdfController extends Controller
                 $request->compression_level,
             );
 
+            // If compressed file is larger, use the original instead
+            if ($result['size'] >= $pdfJob->original_size) {
+                $result['path'] = $pdfJob->upload_path;
+                $result['size'] = $pdfJob->original_size;
+            }
+
             $pdfJob->update([
                 'status' => 'done',
                 'compressed_path' => $result['path'],
                 'compressed_size' => $result['size'],
             ]);
 
-            $reductionPercent = round((1 - $result['size'] / $pdfJob->original_size) * 100, 1);
+            $reductionPercent = max(0, round((1 - $result['size'] / $pdfJob->original_size) * 100, 1));
 
             return response()->json([
                 'compressed_file_id' => $pdfJob->file_id,
