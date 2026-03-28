@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\V1\ImageController;
 use App\Http\Controllers\Api\V1\PdfController;
+use App\Http\Controllers\Api\V1\PdfMergeController;
+use App\Http\Controllers\Api\V1\PdfToImageController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -9,12 +12,34 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 // V1 API Routes
-Route::prefix('v1')->group(function () {
-    // PDF Tools — 10 compressions per IP per hour
-    Route::prefix('pdf')->middleware('throttle:10,60')->group(function () {
+Route::prefix('v1')->middleware('throttle:10,60')->group(function () {
+    // PDF Compress
+    Route::prefix('pdf')->group(function () {
         Route::post('/upload', [PdfController::class, 'upload']);
         Route::post('/compress', [PdfController::class, 'compress']);
         Route::get('/download/{fileId}', [PdfController::class, 'download'])
+            ->withoutMiddleware('throttle:10,60');
+    });
+
+    // PDF Merge
+    Route::prefix('pdf/merge')->group(function () {
+        Route::post('/', [PdfMergeController::class, 'merge']);
+        Route::get('/download/{mergeId}', [PdfMergeController::class, 'download'])
+            ->withoutMiddleware('throttle:10,60');
+    });
+
+    // PDF to Image
+    Route::prefix('pdf/to-image')->group(function () {
+        Route::post('/', [PdfToImageController::class, 'convert']);
+        Route::get('/download/{convertId}', [PdfToImageController::class, 'download'])
+            ->withoutMiddleware('throttle:10,60');
+    });
+
+    // Image Compress
+    Route::prefix('image')->group(function () {
+        Route::post('/upload', [ImageController::class, 'upload']);
+        Route::post('/compress', [ImageController::class, 'compress']);
+        Route::get('/download/{fileId}', [ImageController::class, 'download'])
             ->withoutMiddleware('throttle:10,60');
     });
 });
