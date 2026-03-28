@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\ImageController;
+use App\Http\Controllers\Api\V1\ImageToPdfController;
 use App\Http\Controllers\Api\V1\PdfController;
 use App\Http\Controllers\Api\V1\PdfMergeController;
 use App\Http\Controllers\Api\V1\PdfProtectController;
@@ -57,6 +58,13 @@ Route::prefix('v1')->middleware('throttle:10,60')->group(function () {
         Route::post('/upload', [ImageController::class, 'upload']);
         Route::post('/compress', [ImageController::class, 'compress']);
         Route::get('/download/{fileId}', [ImageController::class, 'download'])
+            ->withoutMiddleware('throttle:10,60');
+    });
+
+    // Image to PDF
+    Route::prefix('image/to-pdf')->group(function () {
+        Route::post('/', [ImageToPdfController::class, 'convert']);
+        Route::get('/download/{convertId}', [ImageToPdfController::class, 'download'])
             ->withoutMiddleware('throttle:10,60');
     });
 });
