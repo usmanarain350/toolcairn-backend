@@ -80,11 +80,11 @@ class PdfSplitController extends Controller
                 $toPage = (int) $request->input('to_page');
 
                 if ($fromPage > $toPage) {
-                    return ApiResponse::error('"From page" must be less than or equal to "To page".');
+                    return ApiResponse::validation(['from_page' => ['"From page" must be less than or equal to "To page".']]);
                 }
 
                 if ($toPage > $pageCount) {
-                    return ApiResponse::error("\"To page\" cannot exceed the total page count ({$pageCount}).");
+                    return ApiResponse::validation(['to_page' => ["\"To page\" cannot exceed the total page count ({$pageCount}).'"]]);
                 }
 
                 $result = $this->splitService->extractRange($inputPath, $fromPage, $toPage);

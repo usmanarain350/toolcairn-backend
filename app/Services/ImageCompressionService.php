@@ -4,6 +4,9 @@ namespace App\Services;
 
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Encoders\JpegEncoder;
+use Intervention\Image\Encoders\PngEncoder;
+use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\ImageManager;
 use RuntimeException;
 
@@ -31,14 +34,16 @@ class ImageCompressionService
         $outputFilename = Str::uuid() . '.' . $format;
         $outputPath = $outputDir . '/' . $outputFilename;
 
-        $image = $this->manager->read($inputPath);
+        $image = $this->manager->decodePath($inputPath);
 
-        match ($format) {
-            'jpg', 'jpeg' => $image->toJpeg($quality)->save($outputPath),
-            'png' => $image->toPng()->save($outputPath),
-            'webp' => $image->toWebp($quality)->save($outputPath),
-            default => throw new RuntimeException("Unsupported format: {$format}"),
+        $encoded = match ($format) {
+            'jpg', 'jpeg' => $image->encode(new JpegEncoder(quality: $quality)),
+            'png'         => $image->encode(new PngEncoder()),
+            'webp'        => $image->encode(new WebpEncoder(quality: $quality)),
+            default       => throw new RuntimeException("Unsupported format: {$format}"),
         };
+
+        file_put_contents($outputPath, $encoded);
 
         if (!file_exists($outputPath)) {
             throw new RuntimeException('Compressed image was not created.');

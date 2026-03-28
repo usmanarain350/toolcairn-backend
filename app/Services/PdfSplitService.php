@@ -15,7 +15,7 @@ class PdfSplitService
         }
 
         $command = sprintf(
-            'gs -q -dNODISPLAY -c %s 2>&1',
+            'gs -q -dNOSAFER -dNODISPLAY -c %s 2>&1',
             escapeshellarg("({$inputPath}) (r) file runpdfbegin pdfpagecount = quit"),
         );
 
