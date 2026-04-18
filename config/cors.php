@@ -19,7 +19,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['http://localhost:3000', 'https://toolflare.nl', 'https://toolflare.com'],
+    'allowed_origins' => ['http://localhost:3000', 'https://toolcairn.com', 'https://www.toolcairn.com'],
 
     'allowed_origins_patterns' => [],
 
